@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
@@ -8,13 +8,13 @@
   <meta name="referrer" content="no-referrer">
   <title>雙櫃移載系統 · HMI 操作模擬</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23102a3a'/%3E%3Cpath d='M8 14 24 6l16 8-16 8zM8 20l16 8 16-8M8 28l16 8 16-8' stroke='%2346d5ba' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="hmi.css?v=ld1">
-  <script defer src="control/controller.js?v=ld1"></script>
+  <link rel="stylesheet" href="hmi.css?v=gx21">
+  <script defer src="control/controller.js?v=gx21"></script>
   <script defer src="scene/three.min.js"></script>
   <script defer src="scene/geo.js"></script>
   <script defer src="scene/scene.js"></script>
-  <script defer src="ladder.js?v=ld1"></script>
-  <script defer src="hmi.js?v=ld1"></script>
+  <script defer src="ladder.js?v=gx21"></script>
+  <script defer src="hmi.js?v=gx21"></script>
 </head>
 <body data-state="idle">
   <header class="top">
@@ -184,21 +184,31 @@
         <button class="bare expand" title="放大 PLC 監看" data-max="plc" aria-label="放大 PLC 監看"><i data-icon="expand"></i></button>
       </div>
       <nav id="plc-tabs" class="switcher" aria-label="監看頁面">
-        <button data-pane="ladder" class="selected" title="階梯圖 LD · 模擬條件監看">階梯圖</button>
-        <button data-pane="source" title="結構化文字 ST · 原始程式">ST 原碼</button>
+        <button data-pane="ladder" class="selected" title="GX 階梯圖 · 逐梯模擬監看">階梯圖</button>
+        <button data-pane="source" title="結構化文字 ST · 輔助對照">ST 對照</button>
         <button data-pane="io">I/O 訊號</button>
         <button data-pane="events">事件紀錄 <span id="event-new" hidden></span></button>
       </nav>
       <div id="pane-ladder" class="plc-pane">
-        <div class="code-tools">
-          <select id="ld-select" aria-label="選擇階梯圖迴路"></select><span class="spacer"></span>
-          <button class="bare" id="ld-follow" aria-pressed="true" title="恢復跟隨目前工步"><i data-icon="scan"></i>跟隨</button>
+        <div id="ld-tools">
+          <div class="ld-modes">
+            <select id="ld-select" aria-label="選擇階梯圖範圍"></select>
+            <button class="bare" id="ld-follow" aria-pressed="true" title="清除搜尋並跟隨目前工步"><i data-icon="scan"></i>跟隨</button>
+          </div>
+          <label class="ld-find"><i data-icon="search"></i>
+            <input type="search" id="ld-search" placeholder="梯號、M / D、X / Y、端子、中文用途" aria-label="搜尋梯號、裝置、點號與用途" autocomplete="off" spellcheck="false">
+          </label>
         </div>
-        <div class="ld-titleline"><strong id="ld-title"></strong><span id="ld-count"></span></div>
+        <div class="ld-titleline"><strong id="ld-title"></strong><button id="ld-more" class="link" hidden></button><span id="ld-count"></span></div>
         <div id="ld-stop" hidden></div>
-        <div id="ld-list" class="scrollable" tabindex="0" aria-label="依 ST 條件生成的模擬階梯圖"></div>
-        <div id="ld-detail" hidden><span id="ld-tip"></span><button id="ld-dismiss" class="bare" aria-label="關閉接點說明"><i data-icon="close"></i></button></div>
-        <div class="ld-legend"><span class="ld-on">導通</span><span class="ld-gap">未成立</span><span>─|/|─ 常閉</span><span class="ld-hint">點接點看訊號</span></div>
+        <div id="ld-list" class="scrollable" tabindex="0" aria-label="PLC 指令與模擬掃描逐梯監看"></div>
+        <div id="ld-detail" hidden><span id="ld-tip"></span><button id="ld-relate" class="link" title="查找引用此裝置的梯級">查引用</button><button id="ld-dismiss" class="bare" aria-label="關閉接點說明"><i data-icon="close"></i></button></div>
+        <nav class="ld-pages" id="ld-pages" aria-label="梯級換頁" hidden>
+          <button id="ld-prev" class="bare" title="上一頁" aria-label="上一頁"><i data-icon="arrow"></i></button>
+          <label>第 <input type="number" id="ld-page" min="1" step="1" aria-label="輸入頁次"> / <span id="ld-total"></span> 頁</label>
+          <button id="ld-next" class="bare" title="下一頁" aria-label="下一頁"><i data-icon="arrow"></i></button>
+        </nav>
+        <div class="ld-legend"><span id="ld-program"></span><span class="ld-on">導通</span><span class="ld-gap">未成立</span><span class="spacer"></span><button class="link mono" id="ld-version" title="檢視版本與讀圖說明"></button></div>
       </div>
       <div id="pane-source" class="plc-pane" hidden>
         <div class="code-tools">

@@ -1,4 +1,4 @@
-﻿/* Static training console. No PLC communications or external dependencies. */
+/* Static training console. No PLC communications or external dependencies. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -14,6 +14,7 @@
     return n;
   };
   const paths = {
+    search:'M16 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M14.25 14.5 21 21',
     monitor:'M2 4h20v13H2z M8 21h8 M12 17v4',
     cpu:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3',
     clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
@@ -123,7 +124,7 @@
     if (!fire(job,undefined,true)) return;
     loop = complete ? {phase:'in',zone:s.zone,port:s.port,slot:s.slot} : null;
     
-    follow=true;codeId='';trackZone=s.zone;ioSearchChanged();
+    setFollow(true);codeId='';trackZone=s.zone;ioSearchChanged();
     const target=s.zone+'櫃 '+slotKey(s.slot);
     notify(complete ? '完整循環 · '+target : (job==='in'?'開始入料':'開始出料')+' · '+target);
   }
@@ -189,6 +190,7 @@
     for(const section of all('.plc-pane'))section.hidden=section.id!=='pane-'+name;
     if (name==='source') centerCode();
     if (name==='ladder'&&referenceLine)setFollow(true);
+    if (name==='ladder')ladder.draw(s,currentPage);
     if (name==='events') {eventTop='';$('event-new').hidden=true;}
     forceUpdate=true;
   }
@@ -262,10 +264,12 @@
     body.innerHTML='<p><b>一鍵操作</b>　選擇 A 或 B 櫃、交接站與格位。入料會將載具存入空格，出料會把已測載具放回母盤並送出。若當前格不適用，系統會自選可用格。點選異常格可安排出料。</p>'+
       '<p><b>完整循環</b>　自動入料、等待同一格測試完成，再出料。工單運行中可暫停或調整倍速。暫停後按單步，可完成當前工步並停在下一步。</p>'+
       '<p><b>手動與異常</b>　空閒時切至手動個別操作，回原點後再切回自動。診斷頁能注入故障。先解除故障或急停，再按故障復歸，確認狀態後續行。</p>'+
-      '<p><b>聯動檢視</b>　拖曳旋轉視角，滾輪縮放。階梯圖（LD）取自結構化文字（ST）的條件式，使用模擬訊號即時試算。點接點看值，點列上的 ST 行號看原始程式，也可按定位圖示恢復跟隨。用右上角放大鈕切換單一面板。</p>'+
-      '<p><b>階梯圖讀法</b>　串聯需全部成立，並聯只需一路。斜線表示常閉，括弧表示線圈，菱形表示條件判斷。折回的橫線接到下一行。橘色表示條件不成立，綠色是已導通的路徑。到位條件單獨顯示，實際執行還要通過工步、穩定時間與互鎖。手動啟動條件僅在受理瞬間判斷。</p>'+
+      '<p><b>聯動檢視</b>　拖曳旋轉視角，滾輪縮放。階梯圖跟隨當前工步。點選「本步全部」或選「完整順序」可看其他梯級，按「跟隨」回到目前工步。按面板右上角可放大單一檢視。</p>'+
+      '<p><b>現場對照</b>　核對 PLC 程式與網頁頁尾版本、程式名稱及梯號。搜尋可輸入梯號、M / D、X / Y、端子或中文用途。點選 I/O 位址或 ST 內加底線的行號可反查對應梯級。按梯號旁的「指令」查看原始操作數，「ST」可輔助定位。畫面顯示模擬掃描值。實機訊號請以工程軟體監視。</p>'+
+      '<p><b>階梯圖讀法</b>　斜線是常閉，括弧是 OUT 線圈，方框為條件指令。綠色代表路徑導通，橘色代表條件未成立。點接點看實際裝置與對照點號。「未取樣」表示此梯沒有當次掃描的資料。輸出請求寫入 M，硬體映射及遠端訊號須在現場核對。</p>'+
+      '<p><b>GX Works3</b>　在空白 LD 程式中，選「編輯 → 匯入檔案 → Tab CSV」。匯入會覆蓋目的程式，現場專案請先另存副本。匯入前確認版號與裝置配置。</p>'+
       '<p><b>離線示範</b>　設備位置、時間、溫度與 I/O 為模擬值。此頁不連線 PLC。重新載入會還原示範資料。故障復歸不會直接重啟設備。</p>'+
-      '<p><a href="control/Sequence.st" download>順序程式</a>　<a href="control/Tags.csv" download>HMI 標籤</a>　<a href="control/Manual.csv" download>手動命令</a>　<a href="control/Alarms.csv" download>警報表</a>　<a href="control/Cells.csv" download>格位表</a></p>';
+      '<p><a href="control/Sequence.st" download>順序 ST 對照</a>　<a href="control/Tags.csv" download>HMI 標籤</a>　<a href="control/Manual.csv" download>手動命令</a>　<a href="control/Alarms.csv" download>警報表</a>　<a href="control/Cells.csv" download>格位表</a></p>';
     modal('操作說明',body);
   }
   function steps() {
@@ -437,7 +441,7 @@
   // Render the exact ST text provided by the simulation, including comments and line breaks.
   const token=/\(\*.*?\*\)|\/\/.*|'(?:''|[^'])*'|\b(?:IF|THEN|ELSIF|ELSE|END_IF|FOR|END_FOR|TO|DO|WHILE|END_WHILE|REPEAT|UNTIL|END_REPEAT|CASE|OF|END_CASE|RETURN|EXIT|VAR|VAR_INPUT|VAR_OUTPUT|END_VAR|NOT|AND|OR|XOR|MOD|TRUE|FALSE|INT|DINT|WORD|BOOL|TIME|REAL)\b|\b(?:[A-Z0-9]+_)?[XYMD][0-9]+\b|\b(?:T#)?[0-9]+(?:\.[0-9]+)?(?:ms|s)?\b/gi;
   let shownLines=[];
-  function highlightedLine(line,num) {
+  function highlightedLine(line,num,file) {
     const row=el('div','code-line');
     const code=el('code');
     let pos=0;
@@ -449,7 +453,14 @@
       pos=match.index+str.length;
     }
     if(pos<line.length)code.append(line.slice(pos));
-    row.append(el('span','code-no',num),code);return row;
+    const number=el('span','code-no',num);
+    if(ladder.hasSource?.(file,num)){
+      number.classList.add('gx-link');number.dataset.gxLine=num;
+      number.title='對照階梯圖 · '+file+' L'+num;
+      number.tabIndex=0;number.setAttribute('role','button');
+      number.setAttribute('aria-label','查找對應第 '+num+' 行的梯級');
+    }
+    row.append(number,code);return row;
   }
   function centerCode() {
     if(!follow||pane!=='source')return;
@@ -472,7 +483,7 @@
     if(changed) {
       shownLines=lines;
       const node=document.createDocumentFragment();
-      lines.forEach((line,i)=>node.append(highlightedLine(line,i+1)));
+      lines.forEach((line,i)=>node.append(highlightedLine(line,i+1,file)));
       $('lines').replaceChildren(node);
       codeId=file;highlighted=0;
       $('file-name').value=codeId;
@@ -547,7 +558,10 @@
         const label=el('div','sig-label',item.label);
         label.append(el('small','',[item.tag,item.terminal].filter(Boolean).join('　')));
         const state=el('span','sig-state');
-        node.append(el('div','sig-code',item.address),label,state);
+        const signal=el('button','sig-code gx-link',item.address);
+        signal.title='查找 '+item.address+' 的梯級';
+        signal.onclick=()=>{ladder.go(item.address);onPane('ladder');};
+        node.append(signal,label,state);
         $('io-list').append(node);
         return {node,address:item.address,kind:item.kind,state,search:node.textContent.toLowerCase()};
       });
@@ -665,7 +679,17 @@
   $('in').onclick=()=>begin('in');$('out').onclick=()=>begin('out');
   $('cycle').onclick=()=>loop?stopPending():begin('in',true);
   $('show-steps').onclick=steps;
-  $('help').onclick=help;
+  $('help').onclick=$('ld-version').onclick=help;
+  function openGXLine(e) {
+    const line=e.target.closest('[data-gx-line]')?.dataset.gxLine;
+    if(line&&ladder.source(codeId,Number(line)))onPane('ladder');
+  }
+  $('lines').onclick=openGXLine;
+  $('lines').onkeydown=e=>{
+    if(['Enter',' '].includes(e.key)&&e.target.hasAttribute('data-gx-line')){
+      e.preventDefault();openGXLine(e);
+    }
+  };
   $('close-dialog').onclick=()=>$('dialog').close();
   $('speed').onchange=e=>fire('speed',Number(e.target.value),true);
   $('pause').onclick=$('hmi-pause').onclick=pauseOrContinue;

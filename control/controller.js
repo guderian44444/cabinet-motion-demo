@@ -1468,6 +1468,84 @@ function scanRack(m){
 }
 
 // Plant emulator. All distances are mm, angles degrees and time seconds.
+// Read-only contact labels. A blank address denotes derived logic, an HMI value,
+// or a bus signal without a unique physical terminal. No M/D aliases are inferred.
+const contactLabels={
+  bAirOk:'氣壓正常',bAirflow:'風量成立',bAreaHeld:'區域保留',bArrival:'已到盤',bArrivalLoadOk:'入盤相符',
+  bAtHome:'全機原位',bAxisStop:'軸已停',bBeltRun:'皮帶運轉',bBeltStopped:'皮帶已停',bBot:'頂升下位',
+  bBottomReady:'低位就緒',bBusy:'作業中',bCanRun:'允許執行',
+  bCellAbort:'試驗中斷',bCellActive:'格內試驗',bCellCanRemove:'可取件',bCellConnected:'格內連通',
+  bCellDutOff:'格內斷電',bCellFailed:'判定失敗',bCellFinished:'格內測完',bCellGood:'格訊有效',
+  bCellLoadEnable:'負載許可',bCellMatch:'格號吻合',bCellNg:'試驗失敗',bCellPermit:'格試許可',
+  bCellReady:'測試就緒',bCellReport:'結果回報',bCellReset:'格位復歸',bCellResetEdge:'復歸上升沿',
+  bCellResetOld:'上拍復歸',bCellStart:'格試啟動',bCellStartEdge:'啟動上升沿',bCellStartOld:'上拍啟動',
+  bCellStop:'格試停止',bCellStopEdge:'停止上升沿',bCellStopOld:'上拍停止',bCellWithdrawn:'載具已取出',
+  bCmdGrip:'吸合命令',bCompleted:'工單完成',bDeep:'深位有料',bDemand:'加熱需求',bDestReady:'目的就緒',
+  bDnDock:'托架降',bDnGate:'門下降',bDockDn:'托架下位',bDockHere:'中繼有盤',bDockUp:'托架上位',
+  bDoorClosed:'門閉妥',bDoorOpen:'門開足',bDownstreamAck:'下游已收',bDownstreamOk:'下游允許',
+  bDriveFault:'驅動異常',bDutOff:'受測品斷電',bEStop:'急停',bEdge:'後緣遮光',bEdgeSeen:'曾雙遮光',
+  bEmptyStart:'主站空盤位',bEntryBeam:'入口有盤',bEntrySeen:'曾入站',bExitBeam:'出口有盤',bExitSeen:'曾出站',
+  bEyeL:'左叉持料',bEyeR:'右叉持料',bFanFault:'鼓風異常',bFanManual:'手動鼓風',bFanOn:'鼓風運轉',
+  bFreshPress:'本次壓停',bFront:'前緣到位',bGap:'後緣復明',bGateClear:'門區淨空',
+  bGoX:'移動橫軸',bGoY:'移動叉軸',bGoZ:'移動升降軸',bGripOk:'磁頭吸合',bGuardOk:'防護正常',
+  bHeartbeat:'心跳',bHeatManual:'手動加熱',bHeatOn:'允許加熱',bHeld:'暫停中',bHere:'主站有盤',
+  bHighN:'高位負側',bHighP:'高位正側',bInRequest:'入料要求',bLiftPermit:'頂升許可',bLineGap:'主線空檔',
+  bLineRun:'上鏈啟動',bLinkOk:'通訊正常',bLoadH:'載具高位',bLoadL:'載具在盤',bLoading:'入料工單',
+  bLocalPermit:'本機許可',bLowN:'低位負側',bLowP:'低位正側',bMouth:'格口有料',bMoveEnable:'移動許可',
+  bMuted:'已靜音',bOffStation:'主台下降',bOnStation:'主台頂升',bOrderMatch:'工單吻合',
+  bOutRequest:'出料要求',bOverTemp:'超溫',bParamOk:'參數有效',bPauseRequest:'暫停要求',bPcb:'板端接通',
+  bPermitTurn:'旋轉許可',bPin1In:'銷一已退',bPin1Out:'銷一已伸',bPin2In:'銷二已退',bPin2Out:'銷二已伸',
+  bPinsFwd:'雙銷伸出',bPinsHome:'雙銷退妥',bPinsRev:'雙銷縮回',bPortAligned:'門口對準',
+  bPortOne:'一號門',bPortTwo:'二號門',bPowerOk:'供電正常',bPress:'壓停',bPreviousPress:'上拍壓停',
+  bProof:'條件成立',bPurge:'餘熱排風',bR0:'旋轉歸零',bR180:'轉至反向',bRear:'後緣到位',
+  bReceiverClear:'中繼淨空',bRecoveryVerified:'復歸確認',bReject:'拒絕命令',bReqTestReset:'試驗復歸',
+  bReqTestStart:'試驗啟動',bReqTestStop:'試驗中止',bResetRequest:'復歸要求',bResumeRequest:'續行要求',
+  bReturnAck:'回流已收',bReturnEntry:'回流入口',bReturnExit:'回流出口',bReturnLoadOk:'回盤相符',
+  bReturnRun:'回流啟動',bReturnTicket:'回盤許可',bSawReturnEntry:'回流曾入',bSawReturnExit:'回流曾出',
+  bSelectedTesting:'本格測試中',bServiceMode:'手動模式',bSideA:'選擇A櫃',bSideB:'選擇B櫃',
+  bSlotAligned:'格位對準',bSlotAllowed:'格位許可',bSlotLatched:'格內扣妥',bSlotLoaded:'格內有料',
+  bSlotQuality:'格訊有效',bSlotVacant:'格內淨空',bSsrOn:'固態調功',bStationOne:'一號主站',
+  bStopDn:'擋缸縮下',bStopUp:'擋缸升起',bSync:'雙軸同步',bTempInBand:'溫度達標',
+  bTestAck:'試驗應答',bTestDone:'試驗完成',bTestPermit:'試驗許可',bTestReady:'測試機就緒',bTesting:'櫃內試驗中',
+  bThermalValid:'溫訊有效',bTop:'頂升上位',bTransferDone:'移載完成',bTurnClear:'旋轉淨空',
+  bUnlocked:'已解扣',bUpDock:'托架升',bUpGate:'門上升',bUpstreamHold:'上游已擋',
+  bXDone:'橫軸到位',bYDone:'叉軸到位',bYHome:'收叉原位',bZDone:'升降到位',
+  iAngle:'目標角度',iCellPreset:'格試秒數',iCellRemain:'剩餘秒數',iCellSub:'秒內拍數',
+  iCmdBelt:'皮帶方向',iCmdDock:'托架目標',iCmdDoor:'門板目標',iCmdLift:'主升目標',iCmdLine:'上鏈命令',
+  iCmdPin:'定位銷目標',iCmdReturn:'回流命令',iCmdStop:'擋缸目標',iCmdTurn:'旋轉目標',
+  iCmdX:'橫軸目標',iCmdY:'叉軸目標',iCmdZ:'升降目標',iFault:'故障碼',iManRequest:'手動命令',
+  iManual:'手動步號',iMinProof:'穩定拍數',iNext:'下一步',iPort:'門號',iPortX:'門口橫位',
+  iSetC10:'設定溫度',iSlot:'格號',iSlotX:'格位橫座標',iSlotZ:'格位高度',iStable:'已穩拍數',
+  iStep:'工步號',iTemp:'櫃溫',iTestSecs:'試驗秒數',iWait:'等待拍數',iXNow:'橫軸實位',iYNow:'叉軸實位',iZNow:'升降實位',
+  bPassBot:'旁站下位',bPassDn:'旁站退擋',bPassHere:'旁站有盤',bPassPinsHome:'旁站退銷',
+  bPassPress:'旁站壓停',bPassR0:'旁站歸零',bPassReady:'旁通就緒',bPassRequest:'旁通退擋',
+  bPassSeen:'曾經旁站',bPassTop:'旁站上位',bPassUp:'旁站升擋'
+};
+const outputLabels=[
+  '運轉燈','待機燈','異常燈','蜂鳴器','磁頭釋放','磁頭吸合','夾鉗釋放','煞車許可',
+  '鼓風請求','加熱許可','調功請求','試驗啟動','試驗中止','試驗復歸','取件完成','監視心跳',
+  '一門升','一門降','甲托升','甲托降','甲帶啟動','甲帶換向','二門升','二門降',
+  '乙托升','乙托降','乙帶啟動','乙帶換向','盤風扇','主帶啟動','主帶換向','退擋',
+  '主台升','主台降','轉至反向','旋轉歸零','銷一伸','銷一退','銷二伸','銷二退',
+  '甲帶放煞','乙帶放煞','主帶放煞','預備','預備','預備','預備','預備'
+];
+const rawStation=['bStopUp','bStopDn','bHere','bPress','bFront','bRear','bLowN','bLowP','bHighN','bHighP','bTop','bBot','bR0','bR180','bPin1Out','bPin1In','bPin2Out','bPin2In'];
+const rawDock=['bDockHere','bGap','bEdge','bLoadL','bLoadH','bDockUp','bDockDn'];
+const fixedContacts={
+  bEyeL:'X000',bEyeR:'X001',bGateClear:'X017',bAirflow:'X023',bOverTemp:'X024',bFanFault:'X025',
+  bTestReady:'X030',bTestDone:'X031',bCellNg:'X032',bAirOk:'X037',
+  bEntryBeam:'X100',bExitBeam:'X100',bReturnEntry:'X101',bReturnExit:'X101',
+  bPassUp:'X040',bPassDn:'X041',bPassHere:'X042',bPassPress:'X043',bPassTop:'X052',bPassBot:'X053',bPassR0:'X054',
+  bFanOn:'Y010',bHeatOn:'Y011',bSsrOn:'Y012',bHeartbeat:'Y017',bPassRequest:'Y037',
+  bOnStation:'Y040',bOffStation:'Y041',bBeltRun:'Y035'
+};
+const octalPin=(type,n)=>type+n.toString(8).padStart(3,'0');
+rawStation.forEach((key,i)=>fixedContacts[key]=octalPin('X',32+i));
+outputLabels.forEach((title,i)=>{
+  const pin=octalPin('Y',i);contactLabels['b'+pin]=title;fixedContacts['b'+pin]=pin;
+});
+const legend=Object.freeze(Object.fromEntries(Object.keys(initial).map(k=>[k,Object.freeze([contactLabels[k],fixedContacts[k]||''])])));
+const inverted=Object.freeze({bMouth:true,bDeep:true,bOverTemp:true});
 const DT=0.005,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const go=(actual,goal,rate)=>actual+clamp(goal-actual,-rate*DT,rate*DT);
 const byStep=Object.fromEntries(plan.map(r=>[r.step,r]));
@@ -1489,6 +1567,7 @@ function cellStatus(c) {
 }
 function create(){
   let m,pos,zone,port,slot,job,mode,speed,clock,elapsed,events,banks,order,ticket;
+  let sampledCommands,viewLegend,legendKey;
   let injection,emergency,ret,carry,pallet,stepOnly,steps,credit,stageStart,stageDuration,manualId;
   const bank=()=>banks[zone],selected=()=>bank().slots[slot-1];
   const currentStation=()=>((zone==='A')===(port===1))?'T1':'T2';
@@ -1502,6 +1581,7 @@ function create(){
   const no=message=>{log(message,'warning');return {ok:false,message}};
   const status=()=>emergency?'estop':m.iFault?'fault':m.bHeld?'paused':busy()?'running':m.bCompleted?'done':'idle';
   function init(){
+    sampledCommands={};legendKey=null;
     m={...initial};pos={x:790,y:0,z:955,stop:7,lift:0,pin:0,turn:0,door:0,dock:0,press:0,belt:0,chain:0,magnet:false};
     zone='A';port=1;slot=1;mode='auto';job=null;speed=2;clock=elapsed=credit=0;
     order=0;ticket=null;steps=[];stageStart=0;stageDuration=1;manualId=null;injection='none';emergency=stepOnly=false;
@@ -1663,6 +1743,10 @@ function create(){
     m.bCanRun=m.bCanRun&&!m.bHeld&&!m.iFault;
     m.bBusy=busy();
     thermal();scanOutputs(m);cells();move();
+    // Capture the last processed command pulse before it is cleared. The logic
+    // still reads the same input image and the next scan starts with no pulse.
+    sampledCommands={bInRequest:m.bInRequest,bOutRequest:m.bOutRequest,bResumeRequest:m.bResumeRequest,
+      bResetRequest:m.bResetRequest,bPauseRequest:m.bPauseRequest,iManRequest:m.iManRequest};
     m.bInRequest=m.bOutRequest=m.bResumeRequest=m.bResetRequest=m.bPauseRequest=false;m.iManRequest=0;
     clock+=DT;if(busy()&&!m.bHeld)elapsed+=DT;
   }
@@ -1774,9 +1858,33 @@ function create(){
     }
     return {...pos,held:carry==='fork',pallet:t,carrier,returnX:ret};
   }
-  const rawStation=['bStopUp','bStopDn','bHere','bPress','bFront','bRear','bLowN','bLowP','bHighN','bHighP','bTop','bBot','bR0','bR180','bPin1Out','bPin1In','bPin2Out','bPin2In'];
-  const rawDock=['bDockHere','bGap','bEdge','bLoadL','bLoadH','bDockUp','bDockDn'];
   const isStationOutput=n=>(n>=22&&n<=25)||(n>=30&&n<=33)||(n>=35&&n<=52);
+  function legendFor(){
+    const key=zone+port+'/'+slot;
+    if(legendKey===key)return viewLegend;
+    const station=stationOwner(),peer=station==='A'?'B':'A',addressBook={...legend},owners={};
+    const bind=(tag,owner,address=legend[tag][1],label=legend[tag][0])=>{
+      addressBook[tag]=Object.freeze([label,address]);owners[tag]=owner;
+    };
+    for(const [tag,[,address]] of Object.entries(legend)){
+      owners[tag]=!address?'':tag.startsWith('bPass')?peer:
+        rawStation.includes(tag)||isStationOutput(Number(address.slice(1)))&&address.startsWith('Y')?station:zone;
+    }
+    bind('bEntryBeam','A');bind('bExitBeam','B');bind('bReturnEntry','B');bind('bReturnExit','A');
+    bind('bDoorOpen',zone,port===1?'X004':'X012');
+    bind('bDoorClosed',zone,port===1?'X005':'X013');
+    rawDock.forEach((name,i)=>bind(name,station,octalPin('X',(zone==='A'?50:57)+i)));
+    const channel='C'+String(1+Math.floor((slot-1)/8)).padStart(2,'0')+'.DI',first=2*((slot-1)%8);
+    bind('bMouth',zone,channel+first);bind('bDeep',zone,channel+(first+1));
+    const fromA=station==='A'?'A1':'A2',fromB=station==='A'?'B2':'B1';
+    for(const [tag,prefix] of Object.entries({bY020:zone+'1',bY021:zone+'1',bY026:zone+'2',bY027:zone+'2',
+      bY022:fromA,bY023:fromA,bY024:fromA,bY025:fromA,bY050:fromA,
+      bY030:fromB,bY031:fromB,bY032:fromB,bY033:fromB,bY051:fromB})){
+      bind(tag,owners[tag],tag.slice(1),prefix+legend[tag][0].slice(1));
+    }
+    legendKey=key;
+    return viewLegend={legend:Object.freeze(addressBook),owners:Object.freeze(owners),inverted};
+  }
   function imageFor(z){
     const d=banks[z].m,out={},station=z===stationOwner(),local=z===zone,a=z==='A',contact=local&&m.bDoorOpen;
     for(const row of io[z])out[row.address]=false;
@@ -1833,6 +1941,7 @@ function create(){
     const key=(a&&highlight['fault'+m.iFault]?'fault'+m.iFault:null)||man?.id||pending||String(m.iStep||(m.bCompleted?590:'idle'));
     const [file,active]=highlight[key]||highlight.idle;
     return {
+      ...legendFor(),tags:{...m,iCellPreset:bank().duration,...selected(),...sampledCommands},
       state,job,zone,port,slot,station:currentStation(),mode,speed,step:m.iStep,
       title:st?.title||man?.label||(m.bCompleted?'工單完成':'系統待命'),
       detail:st?.detail||(man?'檢查安全條件，執行單一手動動作。':m.bCompleted?'母盤已送出，移載軸已回原位。':'選擇櫃別、門與格位後，可直接入料或出料。'),
@@ -1848,7 +1957,7 @@ function create(){
 }
 
 
-const api={create,manual,faults,io,plan,programs,highlight,alarms};
+const api={create,manual,faults,io,plan,programs,highlight,alarms,legend};
 if(typeof module==='object' && module.exports) module.exports=api;
 root.CabinetSim=api;
 })(typeof window==='undefined'?globalThis:window);

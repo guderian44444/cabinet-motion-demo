@@ -1,4 +1,4 @@
-/* Static training console. No PLC communications or external dependencies. */
+﻿/* Static training console. No PLC communications or external dependencies. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -97,7 +97,7 @@
       b.classList.toggle('selected',on);active(b,on);
     }
   };
-  let currentPage='auto', pane='source', scene, drawFailure=false, toastTimer, uiTimer=0;
+  let currentPage='auto', pane='ladder', scene, drawFailure=false, toastTimer, uiTimer=0;
   let currentMax='', whole=false, loop=null, lastState=null, forceUpdate=false;
   let recipeZone, edited=false, trackZone=s.zone, ioFilter='all', viewedCount=0, eventTop='', follow=true, highlighted=0, wrapped=true, codeId='', watchId='', pinned='';
   const prevEventKey = () => {
@@ -174,11 +174,21 @@
     $('left-body').scrollTop=0;
     chartDirty=true;forceUpdate=true;
   }
+  let referenceLine=0;
+  const ladder=window.mountLadder(api,(file,line)=>{
+    follow=false;pinned=file;referenceLine=line;
+    onPane('source');drawST();
+    requestAnimationFrame(()=>{
+      const row=$('lines').children[line-1];
+      if(row)$('editor').scrollTop=row.offsetTop-$('editor').clientHeight*.25;
+    });
+  });
   function onPane(name) {
     pane=name;
     choose('plc-tabs','pane',name);
     for(const section of all('.plc-pane'))section.hidden=section.id!=='pane-'+name;
     if (name==='source') centerCode();
+    if (name==='ladder'&&referenceLine)setFollow(true);
     if (name==='events') {eventTop='';$('event-new').hidden=true;}
     forceUpdate=true;
   }
@@ -252,7 +262,8 @@
     body.innerHTML='<p><b>一鍵操作</b>　選擇 A 或 B 櫃、交接站與格位。入料會將載具存入空格，出料會把已測載具放回母盤並送出。若當前格不適用，系統會自選可用格。點選異常格可安排出料。</p>'+
       '<p><b>完整循環</b>　自動入料、等待同一格測試完成，再出料。工單運行中可暫停或調整倍速。暫停後按單步，可完成當前工步並停在下一步。</p>'+
       '<p><b>手動與異常</b>　空閒時切至手動個別操作，回原點後再切回自動。診斷頁能注入故障。先解除故障或急停，再按故障復歸，確認狀態後續行。</p>'+
-      '<p><b>聯動檢視</b>　拖曳旋轉視角，滾輪縮放。程式碼會標示對應的 ST 工步。手動捲動可解除跟隨，按定位圖示恢復。用右上角放大鈕切換單一面板。</p>'+
+      '<p><b>聯動檢視</b>　拖曳旋轉視角，滾輪縮放。階梯圖（LD）取自結構化文字（ST）的條件式，使用模擬訊號即時試算。點接點看值，點列上的 ST 行號看原始程式，也可按定位圖示恢復跟隨。用右上角放大鈕切換單一面板。</p>'+
+      '<p><b>階梯圖讀法</b>　串聯需全部成立，並聯只需一路。斜線表示常閉，括弧表示線圈，菱形表示條件判斷。折回的橫線接到下一行。橘色表示條件不成立，綠色是已導通的路徑。到位條件單獨顯示，實際執行還要通過工步、穩定時間與互鎖。手動啟動條件僅在受理瞬間判斷。</p>'+
       '<p><b>離線示範</b>　設備位置、時間、溫度與 I/O 為模擬值。此頁不連線 PLC。重新載入會還原示範資料。故障復歸不會直接重啟設備。</p>'+
       '<p><a href="control/Sequence.st" download>順序程式</a>　<a href="control/Tags.csv" download>HMI 標籤</a>　<a href="control/Manual.csv" download>手動命令</a>　<a href="control/Alarms.csv" download>警報表</a>　<a href="control/Cells.csv" download>格位表</a></p>';
     modal('操作說明',body);
@@ -418,7 +429,7 @@
     set('step',waiting?'TEST':code);set('step-count',stage);
     set('step-title',held?'自動出料已暫緩，按續行恢復':waiting?'載具測試中，完成後自動出料':s.title||'等待工單');
     set('step-detail',waiting?s.zone+' 櫃 · '+slotKey(s.slot)+'　剩餘 '+formatTime(Math.ceil(s.rack[s.zone][s.slot-1].remaining))+'　櫃溫 '+fixed(s.temp)+' °C':s.detail||'選擇目標機櫃、交接站與格位，再按入料、出料或完整循環。');
-    set('plc-status',s.zone+' · '+code);
+    set('plc-status',(pane==='ladder'?'LD · ':pane==='source'?'ST · ':'')+s.zone+' · '+(waiting?'TEST':code));
     set('hmi-step',(waiting?'測試中　'+formatTime(Math.ceil(s.rack[s.zone][s.slot-1].remaining)):code+'　'+(s.title||stateNames[s.state])));
   }
 
@@ -448,6 +459,7 @@
     editor.scrollTop=row.offsetTop-editor.clientHeight*.31;
   }
   function setFollow(value) {
+    referenceLine=0;
     pinned=value?'':codeId;
     follow=value;active($('follow'),value);forceUpdate=true;
     if (value) requestAnimationFrame(centerCode);
@@ -455,7 +467,7 @@
   function drawST() {
     const file=follow||!pinned?s.code.file:pinned;
     const showing=file===s.code.file;
-    const lines=showing?s.code.lines:api.programs[file],mark=showing?s.code.active:0;
+    const lines=showing?s.code.lines:api.programs[file],mark=referenceLine||(showing?s.code.active:0);
     const changed=file!==codeId;
     if(changed) {
       shownLines=lines;
@@ -475,7 +487,7 @@
       centerCode();
     }
     active($('follow'),follow);
-    set('follow-status',follow?'跟隨目前工步':showing?'瀏覽中 · 按定位恢復跟隨':'執行 '+s.code.file+' L'+s.code.active);
+    set('follow-status',referenceLine?'階梯圖對照 · 按定位恢復跟隨':follow?'跟隨目前工步':showing?'瀏覽中 · 按定位恢復跟隨':'執行 '+s.code.file+' L'+s.code.active);
   }
   let watches=[],ioRows=[],ioRoot='',ioQuery='';
   // Use the physical A/B PLC address even on T1→B2 or T2→A2 crossovers.
@@ -631,7 +643,7 @@
       samples.length=0;nextSample=0;loop=null;
       eventTop=controlKey=rackKey=codeId='';viewedCount=0;edited=false;
       trackZone=s.zone;ioFilter='all';$('io-search').value='';choose('io-filter','filter','all');ioSearchChanged();
-      setFollow(true);onPage('auto');onPane('source');view('auto');setShell(false);
+      setFollow(true);ladder.reset();onPage('auto');onPane('ladder');view('auto');setShell(false);
       notify('已還原兩櫃示範資料。');
     });
   }
@@ -717,6 +729,7 @@
     recordTemps();drawStatus();drawRack();
     if(currentPage==='climate')drawClimate();
     if(currentPage==='manual')drawManual();
+    if(pane==='ladder'&&(!currentMax||currentMax==='plc'))ladder.draw(s,currentPage);
     if(pane==='source'){drawST();drawWatch();}
     if(pane==='io')drawIO();
     if(pane==='events')drawEvents();
@@ -735,7 +748,7 @@
     }
     requestAnimationFrame(animate);
   }
-  onPage('auto');onPane('source');
+  onPage('auto');onPane('ladder');
   initScene();draw();
   if(new URLSearchParams(location.search).get('panel')==='1')expand('hmi',true);
   requestAnimationFrame(animate);

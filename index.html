@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
@@ -8,12 +8,13 @@
   <meta name="referrer" content="no-referrer">
   <title>雙櫃移載系統 · HMI 操作模擬</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23102a3a'/%3E%3Cpath d='M8 14 24 6l16 8-16 8zM8 20l16 8 16-8M8 28l16 8 16-8' stroke='%2346d5ba' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="hmi.css">
-  <script defer src="control/controller.js"></script>
+  <link rel="stylesheet" href="hmi.css?v=ld1">
+  <script defer src="control/controller.js?v=ld1"></script>
   <script defer src="scene/three.min.js"></script>
   <script defer src="scene/geo.js"></script>
   <script defer src="scene/scene.js"></script>
-  <script defer src="hmi.js"></script>
+  <script defer src="ladder.js?v=ld1"></script>
+  <script defer src="hmi.js?v=ld1"></script>
 </head>
 <body data-state="idle">
   <header class="top">
@@ -183,11 +184,23 @@
         <button class="bare expand" title="放大 PLC 監看" data-max="plc" aria-label="放大 PLC 監看"><i data-icon="expand"></i></button>
       </div>
       <nav id="plc-tabs" class="switcher" aria-label="監看頁面">
-        <button data-pane="source" class="selected">程式碼</button>
+        <button data-pane="ladder" class="selected" title="階梯圖 LD · 模擬條件監看">階梯圖</button>
+        <button data-pane="source" title="結構化文字 ST · 原始程式">ST 原碼</button>
         <button data-pane="io">I/O 訊號</button>
         <button data-pane="events">事件紀錄 <span id="event-new" hidden></span></button>
       </nav>
-      <div id="pane-source" class="plc-pane">
+      <div id="pane-ladder" class="plc-pane">
+        <div class="code-tools">
+          <select id="ld-select" aria-label="選擇階梯圖迴路"></select><span class="spacer"></span>
+          <button class="bare" id="ld-follow" aria-pressed="true" title="恢復跟隨目前工步"><i data-icon="scan"></i>跟隨</button>
+        </div>
+        <div class="ld-titleline"><strong id="ld-title"></strong><span id="ld-count"></span></div>
+        <div id="ld-stop" hidden></div>
+        <div id="ld-list" class="scrollable" tabindex="0" aria-label="依 ST 條件生成的模擬階梯圖"></div>
+        <div id="ld-detail" hidden><span id="ld-tip"></span><button id="ld-dismiss" class="bare" aria-label="關閉接點說明"><i data-icon="close"></i></button></div>
+        <div class="ld-legend"><span class="ld-on">導通</span><span class="ld-gap">未成立</span><span>─|/|─ 常閉</span><span class="ld-hint">點接點看訊號</span></div>
+      </div>
+      <div id="pane-source" class="plc-pane" hidden>
         <div class="code-tools">
           <select id="file-name" class="mono" aria-label="選擇 PLC 原始程式" title="選擇原始程式，按定位恢復跟隨"></select>
           <span class="spacer"></span>

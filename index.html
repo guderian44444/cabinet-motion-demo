@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#102a3a">
+  <meta name="referrer" content="no-referrer">
+  <title>雙櫃移載系統 · HMI 操作模擬</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23102a3a'/%3E%3Cpath d='M8 14 24 6l16 8-16 8zM8 20l16 8 16-8M8 28l16 8 16-8' stroke='%2346d5ba' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="hmi.css">
+  <script defer src="control/controller.js"></script>
+  <script defer src="scene/three.min.js"></script>
+  <script defer src="scene/geo.js"></script>
+  <script defer src="scene/scene.js"></script>
+  <script defer src="hmi.js"></script>
+</head>
+<body data-state="idle">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12 22 3l19 9-19 9z" fill="#26bba5" fill-opacity=".25"></path><path d="m3 21 19 9 19-9M3 30l19 9 19-9"></path>
+      </svg>
+      <strong>雙櫃移載系統</strong>
+    </div>
+    <span class="simulation"><i data-icon="cpu"></i> 離線模擬</span>
+    <div class="health" id="health"><span class="lamp"></span><span id="state-label">載入中</span></div>
+    <span id="system-label">FX5U</span>
+    <span class="spacer"></span>
+    <span class="sim-time"><i data-icon="clock"></i><span id="clock">00:00:00</span></span>
+    <button id="help" class="bare" title="操作說明" aria-label="操作說明"><i data-icon="help"></i></button>
+    <button class="emergency" id="e-stop"><i data-icon="stop"></i><span>模擬急停</span></button>
+  </header>
+  <section class="alert" id="alert" hidden role="alert">
+    <i data-icon="warning"></i>
+    <div><strong id="alarm-title"></strong><span id="alarm-text"></span></div>
+    <button id="alarm-action"></button>
+  </section>
+  <noscript>需要啟用 JavaScript 才能操作此離線模擬。</noscript>
+  <nav id="jump" aria-label="快速跳至"><button data-jump="hmi"><i data-icon="monitor"></i>模擬操作</button><button data-jump="scene"><i data-icon="box"></i>機構動作</button><button data-jump="plc"><i data-icon="code"></i>程式監看</button></nav>
+  <main id="workbench">
+    <section class="panel left" id="hmi" aria-label="人機介面">
+      <div class="panel-title">
+        <h1><i data-icon="monitor"></i>HMI 操作</h1>
+        <span id="mode" class="flag">自動模式</span><span id="hmi-step"></span>
+        <span class="spacer"></span>
+        <button class="bare expand" data-max="hmi" aria-label="放大操作面板" title="放大操作面板"><i data-icon="expand"></i></button>
+      </div>
+      <nav class="switcher" id="hmi-tabs" aria-label="操作頁面">
+        <button data-page="auto" class="selected"><i data-icon="cycle"></i>自動</button>
+        <button data-page="manual"><i data-icon="sliders"></i>手動</button>
+        <button data-page="climate"><i data-icon="temp"></i>溫控</button>
+        <button data-page="faults"><i data-icon="alert"></i>診斷</button>
+      </nav>
+      <div id="left-body">
+        <div class="selector-row">
+          <div class="target-selection">
+            <div class="label">目標機櫃</div>
+            <div class="seg" id="zones" role="group" aria-label="目標機櫃">
+              <button data-zone="A" class="selected">A 櫃</button>
+              <button data-zone="B">B 櫃</button>
+            </div>
+          </div>
+          <div class="target-selection">
+            <div class="label">交接站 <span class="hint" id="transfer-id"></span></div>
+            <div class="seg" id="ports" role="group" aria-label="交接站">
+              <button data-port="1" class="selected">A1</button>
+              <button data-port="2">A2</button>
+            </div>
+          </div>
+        </div>
+        <div id="view-auto" class="hmi-page">
+          <div class="rack-status">
+            <h2>格位選擇</h2>
+            <span class="spacer"></span>
+            <span id="capacity"></span>
+          </div>
+          <div id="rack" class="rack" role="group" aria-label="六欄八層格位選擇"></div>
+          <div class="legend">
+            <span><b class="mark empty"></b>空位</span>
+            <span><b class="mark testing"></b>測試中</span>
+            <span><b class="mark ready"></b>完成</span>
+            <span><b class="mark fail"></b>異常</span>
+          </div>
+          <div class="slot-card">
+            <div class="slot-top"><b id="slot-id">A · C01 L01</b><span class="spacer"></span><span id="slot-status"></span><span class="sep"></span><span id="slot-temp"></span></div>
+            <div class="slot-extra"><span class="sense" id="mouth">格口</span><span class="sense" id="deep">深位</span><span class="sense" id="pcb">PCB</span><span class="spacer"></span><small id="slot-detail"></small></div>
+          </div>
+          <div class="commands">
+            <button class="primary" id="in"><i data-icon="in"></i>入料</button>
+            <button id="out"><i data-icon="out"></i>出料</button>
+            <button id="cycle"><i data-icon="cycle"></i><span>完整循環</span><small>入料 → 測試 → 出料</small></button>
+          </div>
+        </div>
+        <div id="view-manual" class="hmi-page" hidden>
+          <div class="section-heading"><h2>元件操作</h2><select id="manual-slot" aria-label="手動操作格位"></select></div>
+          <div class="info-note" id="manual-note"></div>
+          <div id="manual-groups"></div>
+        </div>
+        <div id="view-climate" class="hmi-page" hidden>
+          <div class="section-heading"><h2>櫃內溫度</h2><span id="slot-id2"></span></div>
+          <div class="climate-readout">
+            <span class="pv"><span id="pv">—</span> <small>°C</small></span>
+            <span><span class="label">目標溫度</span><b id="sv">—</b></span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart" aria-label="櫃溫和設定溫度走勢"></canvas></div>
+          <div class="sensing-row" id="thermal-feedback"><span id="fan" class="sense">鼓風機</span><span id="heat" class="sense">電熱</span><span id="ssr" class="sense">SSR</span></div>
+          <form id="recipe">
+            <label for="setpoint">設定溫度 <small>25 – 80 °C</small></label>
+            <input id="setpoint" type="number" required inputmode="decimal" min="25" max="80" step="0.1">
+            <label for="duration">測試時間 <small>5 – 3,600 秒</small></label>
+            <input id="duration" type="number" required inputmode="numeric" min="5" max="3600" step="1">
+            <button class="primary" type="submit">套用試驗設定</button>
+          </form>
+          <p class="subtext">綠線為櫃溫，橙色虛線為目標溫度。圖表顯示最近 120 秒的模擬值，實機須另行量測。</p>
+        </div>
+        <div id="view-faults" class="hmi-page" hidden>
+          <div class="section-heading"><h2>異常演練</h2><div><button class="link" data-manual="buzzerMute">蜂鳴靜音</button><button id="remove-fault" class="link">解除注入</button></div></div>
+          <p id="fault-note" class="info-note">選擇故障，觀察動作被互鎖擋下。解除後須復歸。</p>
+          <div id="fault-groups"></div>
+          <button id="clear-sim" class="danger-outline"><i data-icon="restart"></i>重設兩櫃模擬資料</button>
+        </div>
+      </div>
+      <div class="hmi-tools">
+        <button id="hmi-pause"><i data-icon="pause"></i><span>暫停</span></button>
+        <button id="hmi-once" data-action="step"><i data-icon="step"></i>單步</button>
+        <button data-action="home"><i data-icon="home"></i>回原點</button>
+        <button data-action="reset"><i data-icon="restart"></i>故障復歸</button>
+      </div>
+    </section>
+    <section class="workspace" id="scene" aria-label="機構模擬">
+      <div class="panel mechanics">
+        <div class="panel-title">
+          <h2><i data-icon="box"></i>機構動作</h2>
+          <span id="scene-badge" class="flag"></span>
+          <span class="spacer"></span>
+          <button id="shell" title="切換實體外殼" aria-label="切換實體外殼" class="bare icon-label" aria-pressed="false"><i data-icon="layers"></i><span>實體外殼</span></button>
+          <button id="reset-camera" class="bare" title="復位視角" aria-label="復位視角"><i data-icon="target"></i></button>
+          <button class="bare expand" title="放大機構視圖" data-max="scene" aria-label="放大機構視圖"><i data-icon="expand"></i></button>
+        </div>
+        <div class="stage">
+          <nav id="camera" aria-label="視角">
+            <button data-view="auto" class="selected"><i data-icon="scan"></i>跟隨</button>
+            <button data-view="overview">總覽</button>
+            <button data-view="transfer">頂升</button>
+            <button data-view="fork">牙叉</button>
+            <button data-view="rack">格位</button>
+          </nav>
+          <div id="mechanism" aria-label="可拖曳旋轉及縮放的三維機構模型"></div>
+          <div class="scene-fallback" id="scene-fallback"><i data-icon="box"></i><span>載入機構模型</span></div>
+          <small class="canvas-tip">拖曳旋轉 · 滾輪縮放</small>
+        </div>
+        <div class="telemetry" aria-label="位置回授">
+          <div><span>X 軸</span><strong id="axis-x">—</strong><small>mm</small></div>
+          <div><span>Y 軸</span><strong id="axis-y">—</strong><small>mm</small></div>
+          <div><span>Z 軸</span><strong id="axis-z">—</strong><small>mm</small></div>
+          <div><span>頂升</span><strong id="axis-lift">—</strong><small>mm</small></div>
+          <div><span>轉台</span><strong id="axis-turn">—</strong><small>°</small></div>
+        </div>
+      </div>
+      <section class="panel sequence">
+        <div class="sequence-head">
+          <span class="step-label" id="step"></span><h2 id="step-title"></h2>
+          <span class="spacer"></span><button class="link" id="show-steps" title="檢視各工步"><span id="step-count"></span><i data-icon="list"></i></button>
+        </div>
+        <p id="step-detail"></p>
+        <div class="progress-track" role="progressbar" aria-label="流程進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div>
+        <div class="playback">
+          <button id="pause" class="light-primary"><i data-icon="pause"></i><span>暫停</span></button>
+          <button id="step-once" data-action="step"><i data-icon="step"></i>單步</button>
+          <span class="spacer"></span>
+          <span id="elapsed" title="工單模擬耗時">00:00</span>
+          <select id="speed" aria-label="模擬倍速" title="模擬倍速">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+          </select>
+        </div>
+      </section>
+    </section>
+    <section class="panel plc" id="plc" aria-label="PLC 即時監看">
+      <div class="panel-title">
+        <h2><i data-icon="code"></i>PLC 監看</h2>
+        <span class="spacer"></span><span id="plc-status" class="mono">ST</span>
+        <button class="bare expand" title="放大 PLC 監看" data-max="plc" aria-label="放大 PLC 監看"><i data-icon="expand"></i></button>
+      </div>
+      <nav id="plc-tabs" class="switcher" aria-label="監看頁面">
+        <button data-pane="source" class="selected">程式碼</button>
+        <button data-pane="io">I/O 訊號</button>
+        <button data-pane="events">事件紀錄 <span id="event-new" hidden></span></button>
+      </nav>
+      <div id="pane-source" class="plc-pane">
+        <div class="code-tools">
+          <select id="file-name" class="mono" aria-label="選擇 PLC 原始程式" title="選擇原始程式，按定位恢復跟隨"></select>
+          <span class="spacer"></span>
+          <button class="bare" id="follow" aria-pressed="true" title="跟隨工步" aria-label="跟隨工步"><i data-icon="scan"></i></button>
+          <button class="bare" id="wrap" aria-pressed="true" title="自動換行" aria-label="自動換行"><i data-icon="wrap"></i></button>
+          <button class="bare" id="download" title="下載目前 ST 原始碼" aria-label="下載目前 ST 原始碼"><i data-icon="download"></i></button>
+        </div>
+        <div id="editor" tabindex="0" aria-label="結構化文字原始程式碼"><div id="lines"></div></div>
+        <div class="editor-status"><span id="line-label">—</span><span id="follow-status">跟隨目前工步</span></div>
+        <div class="watch"><div class="watch-head"><h3>關鍵訊號</h3><button class="link" id="more-io">全部 I/O <i data-icon="arrow"></i></button></div><div id="watch-list"></div></div>
+      </div>
+      <div id="pane-io" class="plc-pane" hidden>
+        <div class="io-tools">
+          <div class="seg" id="io-zone"><button data-track="A" class="selected">A 櫃</button><button data-track="B">B 櫃</button></div>
+          <div class="seg" id="io-filter"><button data-filter="all" class="selected">全部</button><button data-filter="X">X</button><button data-filter="Y">Y</button><button data-filter="ON">ON</button></div>
+          <input type="search" id="io-search" placeholder="搜尋位址、用途、端子排" aria-label="搜尋 I/O">
+        </div>
+        <div class="scrollable"><div id="io-list"></div><p id="io-empty" hidden>查無符合條件的訊號。</p></div>
+        <div class="editor-status"><span id="io-count"></span><a href="control/Signals.csv" download="Signals.csv">下載 I/O 表</a></div>
+      </div>
+      <div id="pane-events" class="plc-pane" hidden>
+        <div class="scrollable"><ol id="events"></ol><p id="no-events">暫無事件。</p></div>
+        <div class="editor-status"><span>新事件在上方</span><button id="events-export" class="link">匯出紀錄</button></div>
+      </div>
+    </section>
+  </main>
+  <div role="status" id="toast" hidden></div>
+  <dialog id="dialog"><div class="dialog-title"><h2></h2><button class="bare" id="close-dialog" aria-label="關閉"><i data-icon="close"></i></button></div><div id="dialog-body"></div><div class="dialog-actions"></div></dialog>
+</body>
+</html>

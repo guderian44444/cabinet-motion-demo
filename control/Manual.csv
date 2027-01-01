@@ -1,0 +1,37 @@
+﻿Code,ID,Function,Enable,Done,Minimum ms
+1,doorOpen,開門,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bGateClear AND bBot,bDoorOpen,200
+2,doorClose,關門,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bGateClear,bDoorClosed,200
+3,dockUp,托架升,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bBot,bDockUp,200
+4,dockDown,托架降,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed,bDockDn,200
+5,liftUp,主頂升,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bDockDn AND bPinsHome AND bStopDn,bTop,200
+6,liftDown,主下降,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bDockDn AND bPinsHome AND bR0,bBot,200
+7,turn180,旋轉 180°,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bTop AND bStopDn AND bTurnClear AND bBeltStopped AND bPin1Out AND bPin2Out AND NOT bPin1In AND NOT bPin2In,bR180,200
+8,turn0,旋轉 0°,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bTop AND bStopDn AND bTurnClear AND bBeltStopped AND bPin1Out AND bPin2Out AND NOT bPin1In AND NOT bPin2In,bR0,200
+9,pinsOut,雙銷伸出,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bTop AND bStopDn AND bBeltStopped AND (bR0 OR bR180),bPin1Out AND bPin2Out AND NOT bPin1In AND NOT bPin2In,200
+10,pinsIn,雙銷收回,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bBeltStopped AND (bR0 OR bR180),bPin1In AND bPin2In AND NOT bPin1Out AND NOT bPin2Out,200
+11,stopUp,擋缸升起,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bBot AND bR0,bStopUp,200
+12,stopDown,擋缸縮下,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bBot AND bR0,bStopDn,200
+13,xPlus,X +10,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bAxisStop AND (iXNow <= 1440),bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+14,xMinus,X −10,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bAxisStop AND (iXNow >= 360),bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+15,zPlus,Z +10,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bAxisStop AND (iZNow <= 1645),bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+16,zMinus,Z −10,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bAxisStop AND (iZNow >= 440),bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+17,forkIn,伸向格位,NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bAxisStop AND bYHome AND bSlotAligned AND bSlotVacant AND bDoorClosed,bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+18,forkOut,伸向門外,NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bAxisStop AND bYHome AND bPortAligned AND bDoorOpen AND bReceiverClear AND bDockDn AND bBot,bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+19,forkHome,收叉,NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bAxisStop AND ((iYNow >= 0) OR bDoorOpen),bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+20,toSlot,定位格位,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bAxisStop,bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+21,toPort,定位門口,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bDoorClosed AND bAxisStop,bXDone AND bZDone AND bYDone AND bAxisStop AND bSync,200
+22,fanOn,鼓風啟動,TRUE,TRUE,200
+23,fanOff,鼓風停止,NOT bHeatOn AND NOT bTesting AND (iTemp <= 350),TRUE,200
+24,heatOn,加熱啟動,bAirflow AND NOT bOverTemp AND bFanOn,TRUE,200
+25,heatOff,停止加熱,NOT bTesting,TRUE,200
+26,testStart,啟動試驗,bSlotLoaded AND bPcb AND bTestReady AND NOT bTesting AND bSlotQuality,TRUE,200
+27,testStop,中止試驗,bSelectedTesting,TRUE,200
+28,testReset,清除試驗結果,bSlotLoaded AND bDutOff AND NOT bTesting,TRUE,200
+29,beltIn,皮帶往站,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bTop AND bDockDn AND bStopDn AND bPinsHome AND bDoorClosed,TRUE,1000
+30,beltOut,皮帶回中,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bTop AND bDockDn AND bStopDn AND bPinsHome AND bDoorClosed,TRUE,1000
+31,linePulse,上鏈點動,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bBot AND bLineGap AND bDownstreamOk AND bStopDn,TRUE,1200
+32,returnPulse,下鏈通過,bEmptyStart AND bReceiverClear AND bYHome AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk AND bBot AND bLineGap,bReturnAck AND bSawReturnEntry AND bSawReturnExit AND NOT bReturnEntry AND NOT bReturnExit,100
+33,magOn,磁頭吸合,bYHome AND bGateClear AND NOT bEyeL AND NOT bEyeR,bGripOk,200
+34,magOff,磁頭釋放,bYHome AND NOT bEyeL AND NOT bEyeR,NOT bGripOk,200
+35,buzzerMute,蜂鳴靜音,TRUE,TRUE,200
+36,home,回原位,bEmptyStart AND bReceiverClear AND NOT bEyeL AND NOT bEyeR AND NOT bGripOk,bAtHome,200
